@@ -1,0 +1,70 @@
+name: MrAarifStore
+options:
+  bundleIdPrefix: com.mraarif
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  MrAarifStore:
+    type: application
+    platform: iOS
+    sources:
+      - MrAarifStore
+      # App icon asset catalog (AppIcon.appiconset). Icon PNG repo me
+      # binary push nahi hota: workflow AppIcon-1024.png.b64 ko decode
+      # karke Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png banata
+      # hai build se pehle.
+      - Assets.xcassets
+    # Info.plist alag file nahi hai: XcodeGen is spec se
+    # MrAarifStore/Info.plist generate karta hai (GENERATE_INFOPLIST_FILE
+    # ke INFOPLIST_KEY_* settings iske saath merge hote hain).
+    # LSApplicationQueriesSchemes bina canOpenURL hamesha false deta hai,
+    # isliye payment app chooser ke saare schemes yahan declared hain:
+    # upi (generic), phonepe, tez + gpay (Google Pay), paytmmp (Paytm),
+    # bhim (BHIM UPI).
+    info:
+      path: MrAarifStore/Info.plist
+      properties:
+        # Payment sheet ka Save QR button QR ko photo gallery me
+        # save karta hai (addOnly permission); yeh key bina app
+        # permission maangte hi crash ho jayega.
+        NSPhotoLibraryAddUsageDescription: "QR code gallery me save karne ke liye photo access chahiye."
+        # Google login (Supabase OAuth) callback scheme:
+        # mraarifstore://auth-callback par sheet app me wapas aati hai.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.mraarif.store.supabase.auth
+            CFBundleURLSchemes:
+              - mraarifstore
+        LSApplicationQueriesSchemes:
+          - upi
+          - phonepe
+          - tez
+          - gpay
+          - paytmmp
+          - bhim
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.mraarif.store.supabase.refresh
+        UIBackgroundModes:
+          - fetch
+          # audio: episode PiP / background playback ke liye zaroori
+          # hai (AVPictureInPictureController + .playback session).
+          - audio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mraarif.store.supabase
+        PRODUCT_NAME: MrAarifStore
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "MrAarif Store"
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchStoryboardName: ""
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait
+        MARKETING_VERSION: "7.9.11"
+        CURRENT_PROJECT_VERSION: "37"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+        SWIFT_WHOLE_MODULE_OPTIMIZATION: NO
+        COMPILER_INDEX_STORE_ENABLE: NO
