@@ -1,4 +1,4 @@
-name: Build MrAarif Store IPA
+name: Build iOS IPA (unsigned)
 
 on:
   push:
@@ -13,48 +13,33 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-
+      - name: Extract source
+        run: |
+          unzip -q source.zip
+          ls mraarif-store-ios
+          cp mraarif-store-ios/AppIcon-1024.png mraarif-store-ios/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
       - name: Install XcodeGen
         run: brew install xcodegen
-
-      - name: Restore app icon
-        run: |
-          base64 -D -i AppIcon-1024.png.b64 -o Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
-          ls -lh Assets.xcassets/AppIcon.appiconset/
-
-      - name: Generate Xcode project
+      - name: Generate project
+        working-directory: mraarif-store-ios
         run: xcodegen generate
-
-      - name: Build unsigned app
+      - name: Build unsigned
+        working-directory: mraarif-store-ios
         run: |
-          xcodebuild \
-            -project MrAarifStore.xcodeproj \
-            -scheme MrAarifStore \
-            -sdk iphoneos \
-            -configuration Release \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            build
-
+          xcodebuild -project MrAarifStore.xcodeproj -scheme MrAarifStore -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Package IPA
+        working-directory: mraarif-store-ios
         run: |
-          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
-          echo "App: $APP_PATH"
-          test -n "$APP_PATH"
           mkdir -p Payload
-          cp -R "$APP_PATH" Payload/
-          zip -r MrAarifStore-unsigned.ipa Payload
-          ls -lh MrAarifStore-unsigned.ipa
-          unzip -l MrAarifStore-unsigned.ipa | head -40
-
+          cp -R build/Build/Products/Release-iphoneos/MrAarifStore.app Payload/
+          zip -qry ../MrAarifStore-unsigned.ipa Payload
+          ls -lh ../MrAarifStore-unsigned.ipa
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: MrAarifStore-unsigned-ipa
           path: MrAarifStore-unsigned.ipa
-
-      - name: Publish release
+      - name: Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
